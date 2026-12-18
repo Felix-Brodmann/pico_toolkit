@@ -8,25 +8,27 @@
 
 #pragma once
 
+#include "lwip/tcp.h"
 #include <deque>
 #include <memory>
 #include <optional>
-#include <tuple>
 #include <string>
-#include "lwip/tcp.h"
+#include <tuple>
 
-#include "listener.hpp"
-#include "connection.hpp"
-#include "tcp_connection.hpp"
 #include "address.hpp"
+#include "connection.hpp"
 #include "error.hpp"
+#include "listener.hpp"
+#include "tcp_connection.hpp"
 
 class Network;
 
 /**
  * @class TcpListener
  * @brief Represents a TCP listener that accepts incoming TCP connections.
- * @details This class encapsulates a TCP listener, providing methods for accepting incoming connections and managing the listener. It uses the lwIP TCP/IP stack for handling TCP connections.
+ * @details This class encapsulates a TCP listener, providing methods for accepting incoming connections and managing the listener. It uses the lwIP
+ * TCP/IP stack for handling TCP connections.
+ * @ingroup pico_net
  * @par Example
  * @code{.cpp}
  * #include <cstdio>
@@ -89,22 +91,25 @@ class Network;
  * }
  * @endcode
  */
-class TcpListener : public Listener {
+class TcpListener : public Listener
+{
 private:
-    tcp_pcb* pcb = nullptr;
-    Address local_addr;
+    tcp_pcb *pcb = nullptr;
+    Address  local_addr;
 
-    bool is_closed = false;
-    bool has_error = false;
+    bool        is_closed = false;
+    bool        has_error = false;
     std::string last_error_message;
 
     std::deque<std::unique_ptr<TcpConnection>> pending_connections;
 
-    static err_t tcp_accept_callback(void* arg, tcp_pcb* newpcb, err_t err);
-    err_t handle_tcp_accept(tcp_pcb* newpcb, err_t err);
-    void handle_tcp_error(const std::string& msg);
+    static err_t tcp_accept_callback(void *arg, tcp_pcb *newpcb, err_t err);
+    err_t        handle_tcp_accept(tcp_pcb *newpcb, err_t err);
+    void         handle_tcp_error(const std::string &msg);
 
-    TcpListener(tcp_pcb* pcb, Address local_addr) : pcb(pcb), local_addr(std::move(local_addr)) {}
+    TcpListener(tcp_pcb *pcb, Address local_addr) : pcb(pcb), local_addr(std::move(local_addr))
+    {
+    }
 
     friend class Network;
 
@@ -113,9 +118,14 @@ private:
 public:
     ~TcpListener() override;
 
-    [[nodiscard]] std::tuple<std::unique_ptr<Connection>, std::optional<Error>> accept() override;
-    [[nodiscard]] std::optional<Error> close() override;
+    [[nodiscard]]
+    std::tuple<std::unique_ptr<Connection>, std::optional<Error>> accept() override;
+
+    [[nodiscard]]
+    std::optional<Error> close() override;
+
     Address address() const override;
 
-    [[nodiscard]] std::tuple<std::unique_ptr<Connection>, std::optional<Error>> accept_nonblocking() override;
+    [[nodiscard]]
+    std::tuple<std::unique_ptr<Connection>, std::optional<Error>> accept_nonblocking() override;
 };
