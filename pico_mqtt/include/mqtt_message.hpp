@@ -43,9 +43,9 @@ enum class MqttMessageType : uint8_t
  */
 struct MqttFixedHeader
 {
-    MqttMessageType type; ///< Control packet type.
-    uint8_t         flags            = 0; ///< Packet-type-specific fixed header flags.
-    uint32_t        remaining_length = 0; ///< Length of the variable header and payload in bytes.
+    MqttMessageType type;                  ///< Control packet type.
+    uint8_t         flags            = 0;  ///< Packet-type-specific fixed header flags.
+    uint32_t        remaining_length = 0;  ///< Length of the variable header and payload in bytes.
 };
 
 /**
@@ -54,9 +54,9 @@ struct MqttFixedHeader
  */
 struct MqttControlPacket
 {
-    MqttFixedHeader fixed_header; ///< Decoded fixed header.
+    MqttFixedHeader fixed_header;  ///< Decoded fixed header.
 
-    std::span<const std::byte> body; ///< View of the variable header and payload. The input buffer must outlive the view.
+    std::span<const std::byte> body;  ///< View of the variable header and payload. The input buffer must outlive the view.
 };
 
 /**
@@ -65,7 +65,7 @@ struct MqttControlPacket
  */
 struct MqttEncodedPacket
 {
-    std::vector<std::byte> bytes; ///< Complete wire packet, including the fixed header.
+    std::vector<std::byte> bytes;  ///< Complete wire packet, including the fixed header.
 };
 
 /**********************
@@ -78,10 +78,10 @@ struct MqttEncodedPacket
  */
 struct MqttWillMessage
 {
-    std::string topic; ///< Topic on which the broker publishes the will.
-    std::string message; ///< Will payload bytes.
-    uint8_t     qos    = 0; ///< Quality of service level.
-    bool        retain = false; ///< Whether the broker should retain the message.
+    std::string topic;           ///< Topic on which the broker publishes the will.
+    std::string message;         ///< Will payload bytes.
+    uint8_t     qos    = 0;      ///< Quality of service level.
+    bool        retain = false;  ///< Whether the broker should retain the message.
 };
 
 /**
@@ -90,13 +90,13 @@ struct MqttWillMessage
  */
 struct MqttConnectMessage
 {
-    bool        clean_session = true; ///< Whether to start a clean session.
-    uint16_t    keep_alive    = 0; ///< Keep-alive interval in seconds. Zero disables keep-alive.
-    std::string client_id; ///< Client identifier sent to the broker.
+    bool        clean_session = true;  ///< Whether to start a clean session.
+    uint16_t    keep_alive    = 0;     ///< Keep-alive interval in seconds. Zero disables keep-alive.
+    std::string client_id;             ///< Client identifier sent to the broker.
 
-    std::optional<MqttWillMessage> will; ///< Optional last will.
-    std::optional<std::string>     username; ///< Optional broker username.
-    std::optional<std::string>     password; ///< Optional broker password. Requires a username.
+    std::optional<MqttWillMessage> will;      ///< Optional last will.
+    std::optional<std::string>     username;  ///< Optional broker username.
+    std::optional<std::string>     password;  ///< Optional broker password. Requires a username.
 };
 
 /**********************
@@ -123,8 +123,8 @@ enum class MqttConnackReturnCode : uint8_t
  */
 struct MqttConnackMessage
 {
-    bool                  session_present = false; ///< Whether the broker resumed an existing session.
-    MqttConnackReturnCode return_code     = MqttConnackReturnCode::ACCEPTED; ///< Broker result for the connection request.
+    bool                  session_present = false;                            ///< Whether the broker resumed an existing session.
+    MqttConnackReturnCode return_code     = MqttConnackReturnCode::ACCEPTED;  ///< Broker result for the connection request.
 };
 
 /**********************
@@ -137,13 +137,13 @@ struct MqttConnackMessage
  */
 struct MqttPublishMessage
 {
-    bool dup = false; ///< Whether this PUBLISH is a retransmission.
-    uint8_t qos = 0; ///< Quality of service level.
-    bool retain = false; ///< Whether the broker should retain the message.
+    bool    dup    = false;  ///< Whether this PUBLISH is a retransmission.
+    uint8_t qos    = 0;      ///< Quality of service level.
+    bool    retain = false;  ///< Whether the broker should retain the message.
 
-    std::string topic_name; ///< Topic on which the message was published.
-    std::optional<uint16_t> packet_identifier; ///< Packet identifier, present for QoS 1 and QoS 2.
-    std::vector<std::byte> payload; ///< Owned application payload bytes.
+    std::string             topic_name;         ///< Topic on which the message was published.
+    std::optional<uint16_t> packet_identifier;  ///< Packet identifier, present for QoS 1 and QoS 2.
+    std::vector<std::byte>  payload;            ///< Owned application payload bytes.
 };
 
 /**********************
@@ -156,7 +156,7 @@ struct MqttPublishMessage
  */
 struct MqttPubackMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
+    uint16_t packet_identifier;  ///< Packet identifier.
 };
 
 /**********************
@@ -169,7 +169,7 @@ struct MqttPubackMessage
  */
 struct MqttPubrecMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
+    uint16_t packet_identifier;  ///< Packet identifier.
 };
 
 /**********************
@@ -182,7 +182,7 @@ struct MqttPubrecMessage
  */
 struct MqttPubrelMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
+    uint16_t packet_identifier;  ///< Packet identifier.
 };
 
 /**********************
@@ -195,7 +195,7 @@ struct MqttPubrelMessage
  */
 struct MqttPubcompMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
+    uint16_t packet_identifier;  ///< Packet identifier.
 };
 
 /**********************
@@ -208,8 +208,8 @@ struct MqttPubcompMessage
  */
 struct MqttSubscribeTopic
 {
-    std::string topic_filter; ///< Topic filter to subscribe to.
-    uint8_t     qos = 0; ///< Quality of service level.
+    std::string topic_filter;  ///< Topic filter to subscribe to.
+    uint8_t     qos = 0;       ///< Quality of service level.
 };
 
 /**
@@ -218,8 +218,8 @@ struct MqttSubscribeTopic
  */
 struct MqttSubscribeMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
-    std::vector<MqttSubscribeTopic> topics; ///< Requested subscriptions in wire order.
+    uint16_t                        packet_identifier;  ///< Packet identifier.
+    std::vector<MqttSubscribeTopic> topics;             ///< Requested subscriptions in wire order.
 };
 
 /**********************
@@ -244,8 +244,8 @@ enum class MqttSubackReturnCode : uint8_t
  */
 struct MqttSubackMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
-    std::vector<MqttSubackReturnCode> return_codes; ///< Broker results in the order of the requested subscriptions.
+    uint16_t                          packet_identifier;  ///< Packet identifier.
+    std::vector<MqttSubackReturnCode> return_codes;       ///< Broker results in the order of the requested subscriptions.
 };
 
 /**********************
@@ -258,8 +258,8 @@ struct MqttSubackMessage
  */
 struct MqttUnsubscribeMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
-    std::vector<std::string> topic_filters; ///< Topic filters to unsubscribe from.
+    uint16_t                 packet_identifier;  ///< Packet identifier.
+    std::vector<std::string> topic_filters;      ///< Topic filters to unsubscribe from.
 };
 
 /**********************
@@ -272,7 +272,7 @@ struct MqttUnsubscribeMessage
  */
 struct MqttUnsubackMessage
 {
-    uint16_t packet_identifier; ///< Packet identifier.
+    uint16_t packet_identifier;  ///< Packet identifier.
 };
 
 /**********************

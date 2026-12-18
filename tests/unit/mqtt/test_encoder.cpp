@@ -1,6 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-#include <doctest/doctest.h>
 #include "mqtt_encoder.hpp"
+#include <doctest/doctest.h>
 
 TEST_CASE("PINGREQ has the MQTT wire representation")
 {
@@ -16,6 +16,6 @@ TEST_CASE("PUBLISH requires a topic and a packet identifier at QoS 1")
     CHECK(std::get<1>(MqttEncoder::encode_publish(message)).has_value());
 
     message.topic_name = "test/topic";
-    message.qos = 1;
+    message.qos        = 1;
     CHECK(std::get<1>(MqttEncoder::encode_publish(message)).has_value());
 }

@@ -3,8 +3,8 @@
 #include <string>
 
 #include "mqtt_client.hpp"
-#include "network.hpp"
 #include "mqtt_test_config.hpp"
+#include "network.hpp"
 #include "pico/stdlib.h"
 
 int run_broker_test()
@@ -21,9 +21,9 @@ int run_broker_test()
         return 1;
     }
 
-    MqttClient client(network);
+    MqttClient         client(network);
     MqttConnectMessage options{};
-    options.client_id = client_id;
+    options.client_id  = client_id;
     options.keep_alive = 10;
     if (auto error = client.connect({"tcp", broker_ipv4, 1883}, options))
     {
@@ -31,7 +31,7 @@ int run_broker_test()
         return 1;
     }
 
-    const std::string topic = std::string("pico-toolkit/tests/") + client_id;
+    const std::string topic   = std::string("pico-toolkit/tests/") + client_id;
     const std::string payload = "broker round trip";
     if (auto error = client.subscribe(topic))
     {

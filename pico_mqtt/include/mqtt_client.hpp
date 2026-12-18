@@ -69,9 +69,9 @@ private:
     std::vector<std::byte>         rx_buffer;
     std::deque<MqttPublishMessage> incoming_messages;
 
-    MqttFrameInfo mqtt_frame_info(std::span<const std::byte> data);
-    uint16_t allocate_packet_identifier();
-    void     cleanup_connection();
+    MqttFrameInfo        mqtt_frame_info(std::span<const std::byte> data);
+    uint16_t             allocate_packet_identifier();
+    void                 cleanup_connection();
     std::optional<Error> process_rx_buffer();
 
     std::optional<Error> send_encoded(const MqttEncodedPacket &packet);

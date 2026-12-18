@@ -222,8 +222,8 @@ std::optional<Error> MqttClient::connect(std::unique_ptr<Connection> transport, 
         return Error("MQTT transport is null");
     }
 
-    state = MqttClientState::CONNECTING;
-    conn = std::move(transport);
+    state              = MqttClientState::CONNECTING;
+    conn               = std::move(transport);
     keep_alive_seconds = connect_message.keep_alive;
     rx_buffer.clear();
 

@@ -50,7 +50,7 @@ err_t TcpConnection::handle_tcp_recv(tcp_pcb *pcb, pbuf *p, err_t err)
     size_t old_size = rx_buffer.size();
     if (p->tot_len > receive_buffer_limit - old_size)
     {
-        return ERR_MEM; // lwIP retains the pbuf and retries delivery.
+        return ERR_MEM;  // lwIP retains the pbuf and retries delivery.
     }
     rx_buffer.resize(old_size + p->tot_len);
 
@@ -202,7 +202,7 @@ std::tuple<size_t, std::optional<Error>> TcpConnection::write_all(const std::byt
         return {0, Error("buffer is null")};
     }
     const auto deadline = make_timeout_time_ms(write_deadline_ms.value_or(10000));
-    size_t written = 0;
+    size_t     written  = 0;
     while (true)
     {
         auto [count, error] = write(buffer ? buffer + written : nullptr, size - written);

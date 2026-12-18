@@ -97,10 +97,10 @@ private:
     Address  remote_addr;
 
     static constexpr size_t receive_buffer_limit = TCP_WND;
-    std::vector<std::byte> rx_buffer;
-    bool                   is_closed = false;
-    bool                   has_error = false;
-    std::string            last_error_message;
+    std::vector<std::byte>  rx_buffer;
+    bool                    is_closed = false;
+    bool                    has_error = false;
+    std::string             last_error_message;
 
     std::optional<uint32_t> read_deadline_ms;
     std::optional<uint32_t> write_deadline_ms;

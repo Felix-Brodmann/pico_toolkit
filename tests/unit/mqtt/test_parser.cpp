@@ -1,8 +1,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
-#include <array>
-#include <doctest/doctest.h>
 #include "mqtt_encoder.hpp"
 #include "mqtt_parser.hpp"
+#include <array>
+#include <doctest/doctest.h>
 
 TEST_CASE("Parser rejects truncated packets and invalid fixed header flags")
 {
