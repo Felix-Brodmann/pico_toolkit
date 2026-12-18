@@ -62,7 +62,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::make_packet(Mqt
 {
     if (body.size() > 268435455UL)
     {
-        return {{}, Error("MQTT packet too large")};
+        return {MqttEncodedPacket{}, Error("MQTT packet too large")};
     }
 
     MqttEncodedPacket packet;
@@ -81,17 +81,17 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_connect(
 {
     if (msg.client_id.empty() && !msg.clean_session)
     {
-        return {{}, Error("MQTT CONNECT with empty client_id requires clean_session=true")};
+        return {MqttEncodedPacket{}, Error("MQTT CONNECT with empty client_id requires clean_session=true")};
     }
 
     if (msg.will && msg.will->qos > 2)
     {
-        return {{}, Error("MQTT will QoS must be 0, 1, or 2")};
+        return {MqttEncodedPacket{}, Error("MQTT will QoS must be 0, 1, or 2")};
     }
 
     if (msg.password && !msg.username)
     {
-        return {{}, Error("MQTT password requires username")};
+        return {MqttEncodedPacket{}, Error("MQTT password requires username")};
     }
 
     std::vector<std::byte> body;
@@ -164,7 +164,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_connack(
 
     if (return_code > 5)
     {
-        return {{}, Error("MQTT CONNACK invalid return code")};
+        return {MqttEncodedPacket{}, Error("MQTT CONNACK invalid return code")};
     }
 
     std::vector<std::byte> body;
@@ -181,27 +181,27 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_publish(
 {
     if (msg.topic_name.empty())
     {
-        return {{}, Error("MQTT PUBLISH topic name must not be empty")};
+        return {MqttEncodedPacket{}, Error("MQTT PUBLISH topic name must not be empty")};
     }
 
     if (msg.qos > 2)
     {
-        return {{}, Error("MQTT PUBLISH QoS must be 0, 1, or 2")};
+        return {MqttEncodedPacket{}, Error("MQTT PUBLISH QoS must be 0, 1, or 2")};
     }
 
     if (msg.qos == 0 && msg.packet_identifier)
     {
-        return {{}, Error("MQTT PUBLISH QoS 0 must not include packet identifier")};
+        return {MqttEncodedPacket{}, Error("MQTT PUBLISH QoS 0 must not include packet identifier")};
     }
 
     if (msg.qos > 0 && !msg.packet_identifier)
     {
-        return {{}, Error("MQTT PUBLISH QoS > 0 requires packet identifier")};
+        return {MqttEncodedPacket{}, Error("MQTT PUBLISH QoS > 0 requires packet identifier")};
     }
 
     if (msg.packet_identifier && *msg.packet_identifier == 0)
     {
-        return {{}, Error("MQTT PUBLISH packet identifier must not be zero")};
+        return {MqttEncodedPacket{}, Error("MQTT PUBLISH packet identifier must not be zero")};
     }
 
     std::vector<std::byte> body;
@@ -236,7 +236,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_puback(c
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     std::vector<std::byte> body;
@@ -249,7 +249,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_pubrec(c
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     std::vector<std::byte> body;
@@ -262,7 +262,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_pubrel(c
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     std::vector<std::byte> body;
@@ -275,7 +275,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_pubcomp(
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     std::vector<std::byte> body;
@@ -288,12 +288,12 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_subscrib
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     if (msg.topics.empty())
     {
-        return {{}, Error("MQTT SUBSCRIBE must contain at least one topic")};
+        return {MqttEncodedPacket{}, Error("MQTT SUBSCRIBE must contain at least one topic")};
     }
 
     std::vector<std::byte> body;
@@ -304,12 +304,12 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_subscrib
     {
         if (topic.topic_filter.empty())
         {
-            return {{}, Error("MQTT SUBSCRIBE topic filter must not be empty")};
+            return {MqttEncodedPacket{}, Error("MQTT SUBSCRIBE topic filter must not be empty")};
         }
 
         if (topic.qos > 2)
         {
-            return {{}, Error("MQTT SUBSCRIBE QoS must be 0, 1, or 2")};
+            return {MqttEncodedPacket{}, Error("MQTT SUBSCRIBE QoS must be 0, 1, or 2")};
         }
 
         write_string(body, topic.topic_filter);
@@ -323,12 +323,12 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_suback(c
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     if (msg.return_codes.empty())
     {
-        return {{}, Error("MQTT SUBACK must contain at least one return code")};
+        return {MqttEncodedPacket{}, Error("MQTT SUBACK must contain at least one return code")};
     }
 
     std::vector<std::byte> body;
@@ -341,7 +341,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_suback(c
 
         if (raw != 0x00 && raw != 0x01 && raw != 0x02 && raw != 0x80)
         {
-            return {{}, Error("MQTT SUBACK invalid return code")};
+            return {MqttEncodedPacket{}, Error("MQTT SUBACK invalid return code")};
         }
 
         write_u8(body, raw);
@@ -354,12 +354,12 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_unsubscr
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     if (msg.topic_filters.empty())
     {
-        return {{}, Error("MQTT UNSUBSCRIBE must contain at least one topic filter")};
+        return {MqttEncodedPacket{}, Error("MQTT UNSUBSCRIBE must contain at least one topic filter")};
     }
 
     std::vector<std::byte> body;
@@ -370,7 +370,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_unsubscr
     {
         if (topic_filter.empty())
         {
-            return {{}, Error("MQTT UNSUBSCRIBE topic filter must not be empty")};
+            return {MqttEncodedPacket{}, Error("MQTT UNSUBSCRIBE topic filter must not be empty")};
         }
 
         write_string(body, topic_filter);
@@ -383,7 +383,7 @@ std::tuple<MqttEncodedPacket, std::optional<Error>> MqttEncoder::encode_unsuback
 {
     if (auto err = validate_packet_identifier(msg.packet_identifier))
     {
-        return {{}, err};
+        return {MqttEncodedPacket{}, err};
     }
 
     std::vector<std::byte> body;

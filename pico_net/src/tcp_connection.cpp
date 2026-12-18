@@ -147,7 +147,7 @@ std::tuple<int, std::optional<Error>> TcpConnection::read(std::byte *buffer, siz
     }
 }
 
-std::tuple<int, std::optional<Error>> TcpConnection::write(const std::byte *buffer, size_t size)
+std::tuple<size_t, std::optional<Error>> TcpConnection::write(const std::byte *buffer, size_t size)
 {
     if (pcb == nullptr || is_closed)
     {

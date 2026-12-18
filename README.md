@@ -5,12 +5,6 @@ the Pico W, you can join Wi-Fi, open TCP or UDP connections, and exchange MQTT
 messages from a regular firmware loop. Each module has its own CMake target, so
 your application can link only the functionality it needs.
 
-> **Build status.** Both demos depend on a fix to the return type of
-> [`TcpConnection::write()`](pico_net/src/tcp_connection.cpp#L150). The MQTT demo
-> also depends on fixes to the [parser](pico_mqtt/src/mqtt_parser.cpp#L11) and
-> explicit initialization of empty result values in MQTT error returns for
-> Arm GCC 14.2.1.
-
 | CMake target | Use it for | Toolkit dependencies |
 | --- | --- | --- |
 | [`pico_core`](pico_core) | Shared `Error` type for explicit error handling | — |

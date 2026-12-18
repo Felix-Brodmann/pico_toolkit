@@ -11,7 +11,7 @@
 std::tuple<uint32_t, std::optional<Error>> MqttParser::decode_remaining_length(std::span<const std::byte> data, size_t &offset)
 {
     uint32_t multiplier = 1;
-    out_length          = 0;
+    uint32_t out_length = 0;
 
     uint8_t encoded_byte = 0;
     uint8_t count        = 0;
@@ -94,12 +94,12 @@ std::tuple<std::span<const std::byte>, std::optional<Error>> MqttParser::read_bi
     auto [len, len_err] = read_u16(data, offset);
     if (len_err)
     {
-        return {{}, len_err};
+        return {std::span<const std::byte>{}, len_err};
     }
 
     if (data.size() - offset < len)
     {
-        return {{}, Error("MQTT binary length exceeds packet size")};
+        return {std::span<const std::byte>{}, Error("MQTT binary length exceeds packet size")};
     }
 
     auto value = data.subspan(offset, len);
@@ -112,7 +112,7 @@ std::tuple<MqttControlPacket, std::optional<Error>> MqttParser::parse_control_pa
 {
     if (data.size() < 2)
     {
-        return {{}, Error("MQTT packet too short")};
+        return {MqttControlPacket{}, Error("MQTT packet too short")};
     }
 
     size_t  offset = 0;
@@ -122,23 +122,23 @@ std::tuple<MqttControlPacket, std::optional<Error>> MqttParser::parse_control_pa
 
     if (type < MqttMessageType::CONNECT || type > MqttMessageType::DISCONNECT)
     {
-        return {{}, Error("Invalid MQTT message type")};
+        return {MqttControlPacket{}, Error("Invalid MQTT message type")};
     }
 
     if (!validate_fixed_header_flags(type, flags))
     {
-        return {{}, Error("Invalid MQTT fixed header flags")};
+        return {MqttControlPacket{}, Error("Invalid MQTT fixed header flags")};
     }
 
     auto [remaining_length, rem_err] = decode_remaining_length(data, offset);
     if (rem_err)
     {
-        return {{}, rem_err};
+        return {MqttControlPacket{}, rem_err};
     }
 
     if (data.size() - offset < remaining_length)
     {
-        return {{}, Error("Incomplete MQTT packet")};
+        return {MqttControlPacket{}, Error("Incomplete MQTT packet")};
     }
 
     MqttControlPacket packet;
@@ -154,12 +154,12 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
 {
     if (packet.fixed_header.type != MqttMessageType::CONNECT)
     {
-        return {{}, Error("MQTT packet is not CONNECT")};
+        return {MqttConnectMessage{}, Error("MQTT packet is not CONNECT")};
     }
 
     if (packet.body.size() < 10)
     {
-        return {{}, Error("CONNECT packet too short")};
+        return {MqttConnectMessage{}, Error("CONNECT packet too short")};
     }
 
     size_t offset = 0;
@@ -167,28 +167,28 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
     auto [protocol_name, proto_err] = read_string(packet.body, offset);
     if (proto_err)
     {
-        return {{}, proto_err};
+        return {MqttConnectMessage{}, proto_err};
     }
 
     if (protocol_name != "MQTT")
     {
-        return {{}, Error("Invalid MQTT protocol name")};
+        return {MqttConnectMessage{}, Error("Invalid MQTT protocol name")};
     }
 
     if (packet.body.size() - offset < 1)
     {
-        return {{}, Error("Missing MQTT protocol level")};
+        return {MqttConnectMessage{}, Error("Missing MQTT protocol level")};
     }
 
     uint8_t protocol_level = static_cast<uint8_t>(packet.body[offset++]);
     if (protocol_level != 4)
     {
-        return {{}, Error("Unsupported MQTT protocol level")};
+        return {MqttConnectMessage{}, Error("Unsupported MQTT protocol level")};
     }
 
     if (packet.body.size() - offset < 1)
     {
-        return {{}, Error("Missing CONNECT flags")};
+        return {MqttConnectMessage{}, Error("Missing CONNECT flags")};
     }
 
     uint8_t flags = static_cast<uint8_t>(packet.body[offset++]);
@@ -203,28 +203,28 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
 
     if (reserved)
     {
-        return {{}, Error("CONNECT reserved flag must be zero")};
+        return {MqttConnectMessage{}, Error("CONNECT reserved flag must be zero")};
     }
 
     if (password_flag && !username_flag)
     {
-        return {{}, Error("CONNECT password flag requires username flag")};
+        return {MqttConnectMessage{}, Error("CONNECT password flag requires username flag")};
     }
 
     if (!will_flag && (will_retain || will_qos != 0))
     {
-        return {{}, Error("CONNECT will flags set without will flag")};
+        return {MqttConnectMessage{}, Error("CONNECT will flags set without will flag")};
     }
 
     if (will_qos == 3)
     {
-        return {{}, Error("CONNECT will QoS must not be 3")};
+        return {MqttConnectMessage{}, Error("CONNECT will QoS must not be 3")};
     }
 
     auto [keep_alive, keep_err] = read_u16(packet.body, offset);
     if (keep_err)
     {
-        return {{}, keep_err};
+        return {MqttConnectMessage{}, keep_err};
     }
 
     MqttConnectMessage msg;
@@ -234,12 +234,12 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
     auto [client_id, client_err] = read_string(packet.body, offset);
     if (client_err)
     {
-        return {{}, client_err};
+        return {MqttConnectMessage{}, client_err};
     }
 
     if (client_id.empty() && !clean_session)
     {
-        return {{}, Error("Empty client id requires clean session")};
+        return {MqttConnectMessage{}, Error("Empty client id requires clean session")};
     }
 
     msg.client_id = std::move(client_id);
@@ -249,13 +249,13 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
         auto [will_topic, topic_err] = read_string(packet.body, offset);
         if (topic_err)
         {
-            return {{}, topic_err};
+            return {MqttConnectMessage{}, topic_err};
         }
 
         auto [will_payload, payload_err] = read_binary(packet.body, offset);
         if (payload_err)
         {
-            return {{}, payload_err};
+            return {MqttConnectMessage{}, payload_err};
         }
 
         MqttWillMessage will;
@@ -272,7 +272,7 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
         auto [username, username_err] = read_string(packet.body, offset);
         if (username_err)
         {
-            return {{}, username_err};
+            return {MqttConnectMessage{}, username_err};
         }
 
         msg.username = std::move(username);
@@ -283,7 +283,7 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
         auto [password_bytes, password_err] = read_binary(packet.body, offset);
         if (password_err)
         {
-            return {{}, password_err};
+            return {MqttConnectMessage{}, password_err};
         }
 
         msg.password = std::string(reinterpret_cast<const char *>(password_bytes.data()), password_bytes.size());
@@ -291,7 +291,7 @@ std::tuple<MqttConnectMessage, std::optional<Error>> MqttParser::parse_connect(c
 
     if (offset != packet.body.size())
     {
-        return {{}, Error("CONNECT packet contains trailing bytes")};
+        return {MqttConnectMessage{}, Error("CONNECT packet contains trailing bytes")};
     }
 
     return {std::move(msg), std::nullopt};
@@ -301,12 +301,12 @@ std::tuple<MqttConnackMessage, std::optional<Error>> MqttParser::parse_connack(c
 {
     if (packet.fixed_header.type != MqttMessageType::CONNACK)
     {
-        return {{}, Error("MQTT packet is not CONNACK")};
+        return {MqttConnackMessage{}, Error("MQTT packet is not CONNACK")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid CONNACK length")};
+        return {MqttConnackMessage{}, Error("Invalid CONNACK length")};
     }
 
     uint8_t ack_flags   = static_cast<uint8_t>(packet.body[0]);
@@ -314,12 +314,12 @@ std::tuple<MqttConnackMessage, std::optional<Error>> MqttParser::parse_connack(c
 
     if ((ack_flags & 0xFE) != 0)
     {
-        return {{}, Error("Invalid CONNACK acknowledge flags")};
+        return {MqttConnackMessage{}, Error("Invalid CONNACK acknowledge flags")};
     }
 
     if (return_code > 5)
     {
-        return {{}, Error("Invalid CONNACK return code")};
+        return {MqttConnackMessage{}, Error("Invalid CONNACK return code")};
     }
 
     MqttConnackMessage msg;
@@ -333,7 +333,7 @@ std::tuple<MqttPublishMessage, std::optional<Error>> MqttParser::parse_publish(c
 {
     if (packet.fixed_header.type != MqttMessageType::PUBLISH)
     {
-        return {{}, Error("MQTT packet is not PUBLISH")};
+        return {MqttPublishMessage{}, Error("MQTT packet is not PUBLISH")};
     }
 
     size_t offset = 0;
@@ -341,12 +341,12 @@ std::tuple<MqttPublishMessage, std::optional<Error>> MqttParser::parse_publish(c
     auto [topic_name, topic_err] = read_string(packet.body, offset);
     if (topic_err)
     {
-        return {{}, topic_err};
+        return {MqttPublishMessage{}, topic_err};
     }
 
     if (topic_name.empty())
     {
-        return {{}, Error("PUBLISH topic name must not be empty")};
+        return {MqttPublishMessage{}, Error("PUBLISH topic name must not be empty")};
     }
 
     uint8_t flags = packet.fixed_header.flags;
@@ -359,7 +359,7 @@ std::tuple<MqttPublishMessage, std::optional<Error>> MqttParser::parse_publish(c
 
     if (msg.qos == 3)
     {
-        return {{}, Error("PUBLISH QoS must not be 3")};
+        return {MqttPublishMessage{}, Error("PUBLISH QoS must not be 3")};
     }
 
     if (msg.qos > 0)
@@ -367,18 +367,19 @@ std::tuple<MqttPublishMessage, std::optional<Error>> MqttParser::parse_publish(c
         auto [packet_id, id_err] = read_u16(packet.body, offset);
         if (id_err)
         {
-            return {{}, id_err};
+            return {MqttPublishMessage{}, id_err};
         }
 
         if (packet_id == 0)
         {
-            return {{}, Error("PUBLISH packet identifier must not be zero")};
+            return {MqttPublishMessage{}, Error("PUBLISH packet identifier must not be zero")};
         }
 
         msg.packet_identifier = packet_id;
     }
 
-    msg.payload = packet.body.subspan(offset);
+    const auto payload = packet.body.subspan(offset);
+    msg.payload.assign(payload.begin(), payload.end());
 
     return {std::move(msg), std::nullopt};
 }
@@ -387,24 +388,24 @@ std::tuple<MqttPubackMessage, std::optional<Error>> MqttParser::parse_puback(con
 {
     if (packet.fixed_header.type != MqttMessageType::PUBACK)
     {
-        return {{}, Error("MQTT packet is not PUBACK")};
+        return {MqttPubackMessage{}, Error("MQTT packet is not PUBACK")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid PUBACK length")};
+        return {MqttPubackMessage{}, Error("Invalid PUBACK length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttPubackMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("PUBACK packet identifier must not be zero")};
+        return {MqttPubackMessage{}, Error("PUBACK packet identifier must not be zero")};
     }
 
     MqttPubackMessage msg;
@@ -417,24 +418,24 @@ std::tuple<MqttPubrecMessage, std::optional<Error>> MqttParser::parse_pubrec(con
 {
     if (packet.fixed_header.type != MqttMessageType::PUBREC)
     {
-        return {{}, Error("MQTT packet is not PUBREC")};
+        return {MqttPubrecMessage{}, Error("MQTT packet is not PUBREC")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid PUBREC length")};
+        return {MqttPubrecMessage{}, Error("Invalid PUBREC length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttPubrecMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("PUBREC packet identifier must not be zero")};
+        return {MqttPubrecMessage{}, Error("PUBREC packet identifier must not be zero")};
     }
 
     MqttPubrecMessage msg;
@@ -447,24 +448,24 @@ std::tuple<MqttPubrelMessage, std::optional<Error>> MqttParser::parse_pubrel(con
 {
     if (packet.fixed_header.type != MqttMessageType::PUBREL)
     {
-        return {{}, Error("MQTT packet is not PUBREL")};
+        return {MqttPubrelMessage{}, Error("MQTT packet is not PUBREL")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid PUBREL length")};
+        return {MqttPubrelMessage{}, Error("Invalid PUBREL length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttPubrelMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("PUBREL packet identifier must not be zero")};
+        return {MqttPubrelMessage{}, Error("PUBREL packet identifier must not be zero")};
     }
 
     MqttPubrelMessage msg;
@@ -477,24 +478,24 @@ std::tuple<MqttPubcompMessage, std::optional<Error>> MqttParser::parse_pubcomp(c
 {
     if (packet.fixed_header.type != MqttMessageType::PUBCOMP)
     {
-        return {{}, Error("MQTT packet is not PUBCOMP")};
+        return {MqttPubcompMessage{}, Error("MQTT packet is not PUBCOMP")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid PUBCOMP length")};
+        return {MqttPubcompMessage{}, Error("Invalid PUBCOMP length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttPubcompMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("PUBCOMP packet identifier must not be zero")};
+        return {MqttPubcompMessage{}, Error("PUBCOMP packet identifier must not be zero")};
     }
 
     MqttPubcompMessage msg;
@@ -507,24 +508,24 @@ std::tuple<MqttSubscribeMessage, std::optional<Error>> MqttParser::parse_subscri
 {
     if (packet.fixed_header.type != MqttMessageType::SUBSCRIBE)
     {
-        return {{}, Error("MQTT packet is not SUBSCRIBE")};
+        return {MqttSubscribeMessage{}, Error("MQTT packet is not SUBSCRIBE")};
     }
 
     if (packet.body.size() < 5)
     {
-        return {{}, Error("Invalid SUBSCRIBE length")};
+        return {MqttSubscribeMessage{}, Error("Invalid SUBSCRIBE length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttSubscribeMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("SUBSCRIBE packet identifier must not be zero")};
+        return {MqttSubscribeMessage{}, Error("SUBSCRIBE packet identifier must not be zero")};
     }
 
     MqttSubscribeMessage msg;
@@ -535,31 +536,31 @@ std::tuple<MqttSubscribeMessage, std::optional<Error>> MqttParser::parse_subscri
         auto [topic_filter, topic_err] = read_string(packet.body, offset);
         if (topic_err)
         {
-            return {{}, topic_err};
+            return {MqttSubscribeMessage{}, topic_err};
         }
 
         if (topic_filter.empty())
         {
-            return {{}, Error("SUBSCRIBE topic filter must not be empty")};
+            return {MqttSubscribeMessage{}, Error("SUBSCRIBE topic filter must not be empty")};
         }
 
         if (offset >= packet.body.size())
         {
-            return {{}, Error("SUBSCRIBE missing requested QoS")};
+            return {MqttSubscribeMessage{}, Error("SUBSCRIBE missing requested QoS")};
         }
 
         uint8_t qos = static_cast<uint8_t>(packet.body[offset++]);
 
         if ((qos & 0b1111'1100) != 0)
         {
-            return {{}, Error("SUBSCRIBE requested QoS reserved bits must be zero")};
+            return {MqttSubscribeMessage{}, Error("SUBSCRIBE requested QoS reserved bits must be zero")};
         }
 
         qos &= 0b0000'0011;
 
         if (qos > 2)
         {
-            return {{}, Error("SUBSCRIBE requested QoS must be 0, 1, or 2")};
+            return {MqttSubscribeMessage{}, Error("SUBSCRIBE requested QoS must be 0, 1, or 2")};
         }
 
         MqttSubscribeTopic topic;
@@ -571,7 +572,7 @@ std::tuple<MqttSubscribeMessage, std::optional<Error>> MqttParser::parse_subscri
 
     if (msg.topics.empty())
     {
-        return {{}, Error("SUBSCRIBE must contain at least one topic filter")};
+        return {MqttSubscribeMessage{}, Error("SUBSCRIBE must contain at least one topic filter")};
     }
 
     return {std::move(msg), std::nullopt};
@@ -581,24 +582,24 @@ std::tuple<MqttSubackMessage, std::optional<Error>> MqttParser::parse_suback(con
 {
     if (packet.fixed_header.type != MqttMessageType::SUBACK)
     {
-        return {{}, Error("MQTT packet is not SUBACK")};
+        return {MqttSubackMessage{}, Error("MQTT packet is not SUBACK")};
     }
 
     if (packet.body.size() < 3)
     {
-        return {{}, Error("Invalid SUBACK length")};
+        return {MqttSubackMessage{}, Error("Invalid SUBACK length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttSubackMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("SUBACK packet identifier must not be zero")};
+        return {MqttSubackMessage{}, Error("SUBACK packet identifier must not be zero")};
     }
 
     MqttSubackMessage msg;
@@ -610,7 +611,7 @@ std::tuple<MqttSubackMessage, std::optional<Error>> MqttParser::parse_suback(con
 
         if (code != 0x00 && code != 0x01 && code != 0x02 && code != 0x80)
         {
-            return {{}, Error("Invalid SUBACK return code")};
+            return {MqttSubackMessage{}, Error("Invalid SUBACK return code")};
         }
 
         msg.return_codes.push_back(static_cast<MqttSubackReturnCode>(code));
@@ -618,7 +619,7 @@ std::tuple<MqttSubackMessage, std::optional<Error>> MqttParser::parse_suback(con
 
     if (msg.return_codes.empty())
     {
-        return {{}, Error("SUBACK must contain at least one return code")};
+        return {MqttSubackMessage{}, Error("SUBACK must contain at least one return code")};
     }
 
     return {std::move(msg), std::nullopt};
@@ -628,24 +629,24 @@ std::tuple<MqttUnsubscribeMessage, std::optional<Error>> MqttParser::parse_unsub
 {
     if (packet.fixed_header.type != MqttMessageType::UNSUBSCRIBE)
     {
-        return {{}, Error("MQTT packet is not UNSUBSCRIBE")};
+        return {MqttUnsubscribeMessage{}, Error("MQTT packet is not UNSUBSCRIBE")};
     }
 
     if (packet.body.size() < 4)
     {
-        return {{}, Error("Invalid UNSUBSCRIBE length")};
+        return {MqttUnsubscribeMessage{}, Error("Invalid UNSUBSCRIBE length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttUnsubscribeMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("UNSUBSCRIBE packet identifier must not be zero")};
+        return {MqttUnsubscribeMessage{}, Error("UNSUBSCRIBE packet identifier must not be zero")};
     }
 
     MqttUnsubscribeMessage msg;
@@ -656,12 +657,12 @@ std::tuple<MqttUnsubscribeMessage, std::optional<Error>> MqttParser::parse_unsub
         auto [topic_filter, topic_err] = read_string(packet.body, offset);
         if (topic_err)
         {
-            return {{}, topic_err};
+            return {MqttUnsubscribeMessage{}, topic_err};
         }
 
         if (topic_filter.empty())
         {
-            return {{}, Error("UNSUBSCRIBE topic filter must not be empty")};
+            return {MqttUnsubscribeMessage{}, Error("UNSUBSCRIBE topic filter must not be empty")};
         }
 
         msg.topic_filters.push_back(std::move(topic_filter));
@@ -669,7 +670,7 @@ std::tuple<MqttUnsubscribeMessage, std::optional<Error>> MqttParser::parse_unsub
 
     if (msg.topic_filters.empty())
     {
-        return {{}, Error("UNSUBSCRIBE must contain at least one topic filter")};
+        return {MqttUnsubscribeMessage{}, Error("UNSUBSCRIBE must contain at least one topic filter")};
     }
 
     return {std::move(msg), std::nullopt};
@@ -679,24 +680,24 @@ std::tuple<MqttUnsubackMessage, std::optional<Error>> MqttParser::parse_unsuback
 {
     if (packet.fixed_header.type != MqttMessageType::UNSUBACK)
     {
-        return {{}, Error("MQTT packet is not UNSUBACK")};
+        return {MqttUnsubackMessage{}, Error("MQTT packet is not UNSUBACK")};
     }
 
     if (packet.body.size() != 2)
     {
-        return {{}, Error("Invalid UNSUBACK length")};
+        return {MqttUnsubackMessage{}, Error("Invalid UNSUBACK length")};
     }
 
     size_t offset         = 0;
     auto [packet_id, err] = read_u16(packet.body, offset);
     if (err)
     {
-        return {{}, err};
+        return {MqttUnsubackMessage{}, err};
     }
 
     if (packet_id == 0)
     {
-        return {{}, Error("UNSUBACK packet identifier must not be zero")};
+        return {MqttUnsubackMessage{}, Error("UNSUBACK packet identifier must not be zero")};
     }
 
     MqttUnsubackMessage msg;
@@ -709,12 +710,12 @@ std::tuple<MqttPingreqMessage, std::optional<Error>> MqttParser::parse_pingreq(c
 {
     if (packet.fixed_header.type != MqttMessageType::PINGREQ)
     {
-        return {{}, Error("MQTT packet is not PINGREQ")};
+        return {MqttPingreqMessage{}, Error("MQTT packet is not PINGREQ")};
     }
 
     if (!packet.body.empty())
     {
-        return {{}, Error("PINGREQ body must be empty")};
+        return {MqttPingreqMessage{}, Error("PINGREQ body must be empty")};
     }
 
     return {MqttPingreqMessage{}, std::nullopt};
@@ -724,12 +725,12 @@ std::tuple<MqttPingrespMessage, std::optional<Error>> MqttParser::parse_pingresp
 {
     if (packet.fixed_header.type != MqttMessageType::PINGRESP)
     {
-        return {{}, Error("MQTT packet is not PINGRESP")};
+        return {MqttPingrespMessage{}, Error("MQTT packet is not PINGRESP")};
     }
 
     if (!packet.body.empty())
     {
-        return {{}, Error("PINGRESP body must be empty")};
+        return {MqttPingrespMessage{}, Error("PINGRESP body must be empty")};
     }
 
     return {MqttPingrespMessage{}, std::nullopt};
@@ -739,12 +740,12 @@ std::tuple<MqttDisconnectMessage, std::optional<Error>> MqttParser::parse_discon
 {
     if (packet.fixed_header.type != MqttMessageType::DISCONNECT)
     {
-        return {{}, Error("MQTT packet is not DISCONNECT")};
+        return {MqttDisconnectMessage{}, Error("MQTT packet is not DISCONNECT")};
     }
 
     if (!packet.body.empty())
     {
-        return {{}, Error("DISCONNECT body must be empty")};
+        return {MqttDisconnectMessage{}, Error("DISCONNECT body must be empty")};
     }
 
     return {MqttDisconnectMessage{}, std::nullopt};

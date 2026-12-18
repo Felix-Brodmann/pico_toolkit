@@ -466,7 +466,7 @@ std::tuple<MqttPublishMessage, std::optional<Error>> MqttClient::next_message()
 {
     if (incoming_messages.empty())
     {
-        return {{}, Error("No MQTT message available")};
+        return {MqttPublishMessage{}, Error("No MQTT message available")};
     }
 
     MqttPublishMessage msg = std::move(incoming_messages.front());
