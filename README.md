@@ -26,11 +26,11 @@ git clone https://github.com/Felix-Brodmann/pico_toolkit.git lib/pico_toolkit
 cp "${PICO_SDK_PATH}/external/pico_sdk_import.cmake" .
 ```
 
-Add the module directories in dependency order after `pico_sdk_init()`. For a
+Add the toolkit directory after `pico_sdk_init()`. For a
 new firmware project, use this `CMakeLists.txt`:
 
 ```cmake
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.16)
 include(pico_sdk_import.cmake)
 
 project(pico_toolkit_demo LANGUAGES C CXX ASM)
@@ -39,8 +39,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 pico_sdk_init()
 
-add_subdirectory(lib/pico_toolkit/pico_core)
-add_subdirectory(lib/pico_toolkit/pico_net)
+add_subdirectory(lib/pico_toolkit)
 
 add_executable(pico_toolkit_demo main.cpp)
 target_link_libraries(pico_toolkit_demo PRIVATE pico_net)
@@ -88,7 +87,7 @@ int main()
 
     constexpr char message[] = "Hello from Pico W!\n";
     auto [written, write_error] =
-        connection->write(reinterpret_cast<const std::byte *>(message), sizeof(message) - 1);
+        connection->write_all(reinterpret_cast<const std::byte *>(message), sizeof(message) - 1);
     if (write_error)
     {
         std::printf("TCP write failed: %s\n", write_error->message.c_str());
@@ -136,14 +135,13 @@ reports the number of bytes it received over USB serial.
 
 ### Use MQTT
 
-Add the following to the end of the demo's `CMakeLists.txt`:
+Link the demo against `pico_mqtt`:
 
 ```cmake
-add_subdirectory(lib/pico_toolkit/pico_mqtt)
 target_link_libraries(pico_toolkit_demo PRIVATE pico_mqtt)
 ```
 
-Include `mqtt_client.hpp` in `main.cpp` and replace everything after the Wi-Fi
+Include `mqtt_client.hpp` alongside `network.hpp` in `main.cpp` and replace everything after the Wi-Fi
 connection check with the following code, keeping the final brace of `main()`.
 Use the IPv4 address of a broker reachable from the Pico W that accepts plain
 MQTT on port `1883`. If it requires credentials, set `options.username` and
@@ -220,17 +218,25 @@ connected and subscribed to see the received byte count over USB serial.
   a null pointer and no error when no connection is pending. A TCP peer close
   is reported as an error after buffered data is read. A blocking read waits
   for data, an error, or its configured read timeout.
-- **TCP and UDP.** TCP is a byte stream. Check the byte count from `write()`
-  and handle short writes. The current write methods perform an immediate
-  attempt. The write-deadline setter stores a value, but the implementations
-  do not apply it. UDP reads consume one datagram and discard any part that
-  does not fit in the buffer. A UDP listener creates a logical session per
-  remote IP and port. Destroy or close accepted UDP sessions before closing
-  their listener.
+- **TCP and UDP.** TCP `write()` makes one attempt and returns the number of
+  bytes accepted by lwIP. Use `write_all()` to retry until the entire buffer
+  is queued. It returns the accepted byte count even on error and uses the
+  configured write timeout, which defaults to 10 seconds. UDP sends one
+  datagram per write. Reads consume one datagram and discard any part that
+  does not fit in the caller's buffer. Closing a UDP listener also closes
+  all accepted sessions.
+- **Receive limits.** TCP applies backpressure at one receive window per
+  connection and rejects new connections while four await acceptance.
+  A UDP listener tracks up to eight peers. A full UDP receive queue drops
+  the newest datagram once four are queued.
 - **MQTT.** The client supports sending, subscribing, and receiving at QoS 0
   over plain TCP. `subscribe()` sends the request and `poll()` handles the
   broker's reply. Drain messages with `has_message()` and `next_message()`.
-  The application manages reconnects and resubscription.
+  The application manages reconnects and resubscription. The client closes
+  the session with an error if an incoming frame exceeds 16 KiB or another
+  message arrives while 16 messages are queued. For an application-supplied
+  reliable byte stream, use a default-constructed `MqttClient` and pass an
+  owning `std::unique_ptr<Connection>` to `connect()`.
 
 ## Extend the toolkit
 
