@@ -1,5 +1,5 @@
 /**
- * @defgroup pico_core PicoCore
+ * @defgroup pico_core pico_core
  * @brief Core utilities and base abstractions.
  *
  * ## Overview
@@ -9,7 +9,7 @@
  */
 
 /**
- * @defgroup pico_net PicoNet
+ * @defgroup pico_net pico_net
  * @brief Networking library for Raspberry Pi Pico W.
  *
  * ## Overview

@@ -3,10 +3,23 @@
  *
  * ## Overview
  *
- * Pico Toolkit is a collection of lightweight libraries for the Raspberry Pi Pico.
+ * Pico Toolkit is a modular collection of lightweight C++ libraries for the
+ * Raspberry Pi Pico and Raspberry Pi Pico W.
+ *
+ * It provides reusable building blocks for embedded applications, with an
+ * initial focus on networking, MQTT communication, and shared core utilities.
  *
  * ## Modules
  *
  * - @ref pico_core
  * - @ref pico_net
+ * - @ref pico_mqtt
+ *
+ * ## Design Goals
+ *
+ * - Lightweight and suitable for embedded systems
+ * - Modern C++ API on top of the Pico SDK and lwIP
+ * - Modular libraries that can be used independently where possible
+ * - Clear error handling without exceptions
+ * - Event-loop-friendly networking APIs
  */
