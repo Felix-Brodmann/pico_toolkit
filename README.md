@@ -252,9 +252,7 @@ the lowest-level Toolkit modules the feature needs. Follow the separation in
 ## API reference and license
 
 Generate the API reference from the repository root with `doxygen Doxyfile`
-and open `docs/html/index.html`. The current Doxygen configuration covers
-`pico_core` and `pico_net`. It currently produces warnings for missing
-documentation inputs and an unresolved MQTT group. The MQTT API is declared in
-[`pico_mqtt/include/`](pico_mqtt/include).
+and open `docs/html/index.html`. The reference covers `pico_core`,
+`pico_net`, and `pico_mqtt`.
 
 Pico Toolkit is released under the [MIT License](LICENSE).

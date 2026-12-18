@@ -108,3 +108,12 @@
  * using pico_net APIs.
  *
  */
+
+/**
+ * @defgroup pico_mqtt pico_mqtt
+ * @brief MQTT 3.1.1 client and packet codec.
+ *
+ * Use MqttClient with an initialized Network to publish and subscribe at QoS 0.
+ * Call MqttClient::poll() regularly to process incoming packets and keep-alive.
+ * MqttEncoder and MqttParser handle individual control packets.
+ */
