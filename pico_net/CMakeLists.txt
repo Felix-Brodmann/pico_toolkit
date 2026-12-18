@@ -18,7 +18,6 @@ add_library(pico_net STATIC
 
 target_include_directories(pico_net PUBLIC
     ${CMAKE_CURRENT_LIST_DIR}/include
-    ${CMAKE_CURRENT_LIST_DIR}/dhcp
 )
 
 target_link_libraries(pico_net PUBLIC
