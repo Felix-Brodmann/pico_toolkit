@@ -96,6 +96,7 @@ private:
     Address  local_addr;
     Address  remote_addr;
 
+    static constexpr size_t receive_buffer_limit = TCP_WND;
     std::vector<std::byte> rx_buffer;
     bool                   is_closed = false;
     bool                   has_error = false;
@@ -125,6 +126,7 @@ public:
 
     [[nodiscard]] std::tuple<int, std::optional<Error>>    read(std::byte *buffer, size_t size) override;
     [[nodiscard]] std::tuple<size_t, std::optional<Error>> write(const std::byte *buffer, size_t size) override;
+    [[nodiscard]] std::tuple<size_t, std::optional<Error>> write_all(const std::byte *buffer, size_t size) override;
     [[nodiscard]] std::optional<Error>                     close() override;
     Address                                                local_address() const override;
     Address                                                remote_address() const override;

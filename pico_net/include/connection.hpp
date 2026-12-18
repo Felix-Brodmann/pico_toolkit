@@ -37,12 +37,27 @@ public:
     virtual std::tuple<int, std::optional<Error>> read(std::byte *buffer, size_t size) = 0;
 
     /**
-     * @brief Writes data to the connection.
+     * @brief Makes one write attempt. TCP may accept a prefix or return zero bytes.
      * @param buffer The buffer containing the data to write.
      * @param size The size of the data to write.
      * @return A tuple containing the number of bytes written and an optional error.
      */
     virtual std::tuple<size_t, std::optional<Error>> write(const std::byte *buffer, size_t size) = 0;
+
+    /**
+     * @brief Writes the entire buffer, or returns the accepted byte count and an error.
+     * @details TCP retries with the configured write timeout (10 seconds by default).
+     *          Datagram transports make a single attempt to preserve packet boundaries.
+     */
+    [[nodiscard]] virtual std::tuple<size_t, std::optional<Error>> write_all(const std::byte *buffer, size_t size)
+    {
+        auto [written, error] = write(buffer, size);
+        if (!error && written != size)
+        {
+            return {written, Error("incomplete write")};
+        }
+        return {written, std::move(error)};
+    }
 
     /**
      * @brief Closes the connection.
@@ -77,7 +92,7 @@ public:
     virtual std::optional<Error> set_read_deadline(uint32_t timeout_ms) = 0;
 
     /**
-     * @brief Sets the write deadline for the connection.
+     * @brief Sets the timeout for TCP write_all() in milliseconds.
      * @param timeout_ms The timeout in milliseconds.
      * @return An optional error if the operation fails.
      */

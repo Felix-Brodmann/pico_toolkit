@@ -69,7 +69,7 @@ void UdpConnection::handle_udp_recv(udp_pcb *pcb, pbuf *p, const ip_addr_t *addr
 
 void UdpConnection::enqueue_datagram(Datagram datagram)
 {
-    if (is_closed)
+    if (is_closed || rx_queue.size() >= 4)
     {
         return;
     }

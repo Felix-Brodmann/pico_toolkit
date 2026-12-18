@@ -10,11 +10,7 @@
 
 TcpListener::~TcpListener()
 {
-    auto err = close();
-    if (err)
-    {
-        tcp_abort(pcb);
-    }
+    (void)close();
 }
 
 void TcpListener::attach_callbacks()
@@ -59,6 +55,12 @@ err_t TcpListener::handle_tcp_accept(tcp_pcb *newpcb, err_t err)
         return (err != ERR_OK) ? err : ERR_ABRT;
     }
 
+    if (pending_connections.size() >= 4)
+    {
+        tcp_abort(newpcb);
+        return ERR_ABRT;
+    }
+
     std::string remote_ip   = "";
     uint16_t    remote_port = newpcb->remote_port;
     uint16_t    local_port  = newpcb->local_port;
@@ -73,6 +75,7 @@ err_t TcpListener::handle_tcp_accept(tcp_pcb *newpcb, err_t err)
 
     auto conn = std::unique_ptr<TcpConnection>(new TcpConnection(newpcb, std::move(accepted_local_addr), std::move(remote_addr)));
 
+    conn->attach_callbacks();
     pending_connections.push_back(std::move(conn));
 
     return ERR_OK;
@@ -164,8 +167,6 @@ std::tuple<std::unique_ptr<Connection>, std::optional<Error>> TcpListener::accep
 
     std::unique_ptr<TcpConnection> conn = std::move(pending_connections.front());
     pending_connections.pop_front();
-
-    conn->attach_callbacks();
 
     return {std::move(conn), std::nullopt};
 }

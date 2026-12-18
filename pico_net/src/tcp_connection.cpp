@@ -36,7 +36,6 @@ err_t TcpConnection::handle_tcp_recv(tcp_pcb *pcb, pbuf *p, err_t err)
     if (p == nullptr)
     {
         is_closed = true;
-        this->pcb = nullptr;
         return ERR_OK;
     }
 
@@ -49,6 +48,10 @@ err_t TcpConnection::handle_tcp_recv(tcp_pcb *pcb, pbuf *p, err_t err)
     }
 
     size_t old_size = rx_buffer.size();
+    if (p->tot_len > receive_buffer_limit - old_size)
+    {
+        return ERR_MEM; // lwIP retains the pbuf and retries delivery.
+    }
     rx_buffer.resize(old_size + p->tot_len);
 
     pbuf_copy_partial(p, rx_buffer.data() + old_size, p->tot_len, 0);
@@ -99,11 +102,7 @@ void TcpConnection::handle_tcp_err(err_t err)
 
 TcpConnection::~TcpConnection()
 {
-    auto err = close();
-    if (err)
-    {
-        tcp_abort(pcb);
-    }
+    (void)close();
 }
 
 std::tuple<int, std::optional<Error>> TcpConnection::read(std::byte *buffer, size_t size)
@@ -159,6 +158,11 @@ std::tuple<size_t, std::optional<Error>> TcpConnection::write(const std::byte *b
         return {0, std::nullopt};
     }
 
+    if (buffer == nullptr)
+    {
+        return {0, Error("buffer is null")};
+    }
+
     cyw43_arch_lwip_begin();
 
     size_t available = tcp_sndbuf(pcb);
@@ -171,18 +175,54 @@ std::tuple<size_t, std::optional<Error>> TcpConnection::write(const std::byte *b
     }
 
     err_t err = tcp_write(pcb, buffer, to_write, TCP_WRITE_FLAG_COPY);
-    if (err == ERR_OK)
+    if (err != ERR_OK)
     {
-        err = tcp_output(pcb);
+        cyw43_arch_lwip_end();
+        if (err == ERR_MEM)
+        {
+            return {0, std::nullopt};
+        }
+        return {0, Error("tcp_write failed")};
     }
+    err = tcp_output(pcb);
     cyw43_arch_lwip_end();
 
     if (err != ERR_OK)
     {
-        return {0, Error("tcp_write/tcp_output failed")};
+        return {to_write, Error("tcp_output failed")};
     }
 
     return {to_write, std::nullopt};
+}
+
+std::tuple<size_t, std::optional<Error>> TcpConnection::write_all(const std::byte *buffer, size_t size)
+{
+    if (buffer == nullptr && size != 0)
+    {
+        return {0, Error("buffer is null")};
+    }
+    const auto deadline = make_timeout_time_ms(write_deadline_ms.value_or(10000));
+    size_t written = 0;
+    while (true)
+    {
+        auto [count, error] = write(buffer ? buffer + written : nullptr, size - written);
+        written += count;
+        if (error || written == size)
+        {
+            return {written, std::move(error)};
+        }
+        if (time_reached(deadline))
+        {
+            return {written, Error("write timeout")};
+        }
+#if PICO_CYW43_ARCH_POLL
+        cyw43_arch_poll();
+#endif
+        if (count == 0)
+        {
+            sleep_ms(1);
+        }
+    }
 }
 
 std::optional<Error> TcpConnection::close()
@@ -200,6 +240,10 @@ std::optional<Error> TcpConnection::close()
     tcp_err(pcb, nullptr);
 
     err_t err = tcp_close(pcb);
+    if (err != ERR_OK)
+    {
+        tcp_abort(pcb);
+    }
     cyw43_arch_lwip_end();
 
     pcb       = nullptr;

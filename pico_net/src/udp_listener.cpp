@@ -77,6 +77,11 @@ void UdpListener::handle_udp_recv(udp_pcb *pcb, pbuf *p, const ip_addr_t *addr, 
         return;
     }
 
+    if (active_connections.size() >= 8)
+    {
+        return;
+    }
+
     auto conn = std::unique_ptr<UdpConnection>(new UdpConnection(this->pcb, local_addr, remote_addr, false, this));
 
     conn->enqueue_datagram(std::move(datagram));
@@ -123,12 +128,10 @@ std::optional<Error> UdpListener::close()
 
     udp_recv(pcb, nullptr, nullptr);
 
-    for (auto &conn : pending_connections)
+    for (auto &[key, conn] : active_connections)
     {
-        if (conn != nullptr)
-        {
-            conn->close();
-        }
+        conn->listener_owner = nullptr;
+        (void)conn->close();
     }
 
     pending_connections.clear();
