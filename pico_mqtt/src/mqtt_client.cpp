@@ -46,6 +46,11 @@ MqttClient::MqttFrameInfo MqttClient::mqtt_frame_info(std::span<const std::byte>
     size_t header_size = offset;
     size_t total_size  = header_size + remaining_length;
 
+    if (total_size > 16 * 1024)
+    {
+        return {false, 0, Error("MQTT receive packet exceeds 16 KiB")};
+    }
+
     if (data.size() < total_size)
     {
         return {};
@@ -127,25 +132,15 @@ std::optional<Error> MqttClient::send_encoded(const MqttEncodedPacket &packet)
         return Error("MQTT client is not connected");
     }
 
-    size_t total_written = 0;
-
-    while (total_written < packet.bytes.size())
+    auto [written, error] = conn->write_all(packet.bytes.data(), packet.bytes.size());
+    if (error || written != packet.bytes.size())
     {
-        auto [written, err] = conn->write(packet.bytes.data() + total_written, packet.bytes.size() - total_written);
-
-        if (err)
+        cleanup_connection();
+        if (error)
         {
-            cleanup_connection();
-            return err;
+            return error;
         }
-
-        if (written == 0)
-        {
-            cleanup_connection();
-            return Error("MQTT packet could not be fully written");
-        }
-
-        total_written += written;
+        return Error("MQTT packet could not be fully written");
     }
 
     last_tx = get_absolute_time();
@@ -167,6 +162,11 @@ std::optional<Error> MqttClient::handle_packet(const MqttControlPacket &packet)
         if (msg.qos > 0)
         {
             return Error("MQTT client currently supports incoming QoS 0 only");
+        }
+
+        if (incoming_messages.size() >= 16)
+        {
+            return Error("MQTT receive queue is full");
         }
 
         incoming_messages.push_back(std::move(msg));
@@ -211,22 +211,19 @@ std::optional<Error> MqttClient::handle_packet(const MqttControlPacket &packet)
     }
 }
 
-std::optional<Error> MqttClient::connect(const Address &broker, const MqttConnectMessage &connect_message, uint32_t timeout_ms)
+std::optional<Error> MqttClient::connect(std::unique_ptr<Connection> transport, const MqttConnectMessage &connect_message, uint32_t timeout_ms)
 {
-    if (state == MqttClientState::CONNECTED)
+    if (state != MqttClientState::DISCONNECTED)
     {
-        return Error("MQTT client already connected");
+        return Error("MQTT client already has an active session");
+    }
+    if (!transport)
+    {
+        return Error("MQTT transport is null");
     }
 
     state = MqttClientState::CONNECTING;
-
-    auto [tcp_conn, dial_err] = network.dial_tcp(broker, timeout_ms);
-    if (dial_err)
-    {
-        return dial_err;
-    }
-
-    conn               = std::move(tcp_conn);
+    conn = std::move(transport);
     keep_alive_seconds = connect_message.keep_alive;
     rx_buffer.clear();
 
@@ -404,12 +401,11 @@ std::optional<Error> MqttClient::poll()
         last_rx = get_absolute_time();
 
         rx_buffer.insert(rx_buffer.end(), buffer, buffer + static_cast<size_t>(n));
+    }
 
-        auto err = process_rx_buffer();
-        if (err)
-        {
-            return err;
-        }
+    if (auto error = process_rx_buffer())
+    {
+        return error;
     }
 
     if (keep_alive_seconds > 0)

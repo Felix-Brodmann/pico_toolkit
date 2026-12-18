@@ -16,9 +16,12 @@ endif()
 
 add_library(pico_mqtt STATIC
     src/mqtt_client.cpp
+    src/mqtt_client_network.cpp
     src/mqtt_encoder.cpp
     src/mqtt_parser.cpp
 )
+
+target_compile_features(pico_mqtt PUBLIC cxx_std_20)
 
 target_include_directories(pico_mqtt PUBLIC
     ${CMAKE_CURRENT_LIST_DIR}/include

@@ -18,11 +18,13 @@
 #include "address.hpp"
 #include "connection.hpp"
 #include "error.hpp"
-#include "network.hpp"
+#include "pico/time.h"
 
 #include "mqtt_encoder.hpp"
 #include "mqtt_message.hpp"
 #include "mqtt_parser.hpp"
+
+class Network;
 
 /**
  * @brief States used by the MQTT client to track its connection.
@@ -52,7 +54,7 @@ private:
         std::optional<Error> error;
     };
 
-    Network                    &network;
+    Network                    *network = nullptr;
     std::unique_ptr<Connection> conn;
 
     MqttClientState state = MqttClientState::DISCONNECTED;
@@ -80,7 +82,7 @@ public:
      * @brief Creates a client that uses the supplied network.
      * @param network The network instance, which must outlive the client.
      */
-    explicit MqttClient(Network &network) : network(network)
+    explicit MqttClient(Network &network) : network(&network)
     {
     }
 
@@ -93,6 +95,19 @@ public:
      */
     [[nodiscard]]
     std::optional<Error> connect(const Address &broker, const MqttConnectMessage &connect_message, uint32_t timeout_ms = 10000);
+
+    /** @brief Creates a client for use with an application-supplied transport. */
+    MqttClient() = default;
+
+    /**
+     * @brief Starts an MQTT session on an already-open reliable byte stream.
+     * @param transport The connection whose ownership is transferred to the client.
+     * @param connect_message The MQTT session options and optional credentials.
+     * @param timeout_ms The timeout in milliseconds for waiting for CONNACK.
+     * @return An error on failure, or std::nullopt on success.
+     */
+    [[nodiscard]]
+    std::optional<Error> connect(std::unique_ptr<Connection> transport, const MqttConnectMessage &connect_message, uint32_t timeout_ms = 10000);
 
     /**
      * @brief Publishes a message at QoS 0.
