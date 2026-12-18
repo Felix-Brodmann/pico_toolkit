@@ -6,9 +6,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 pico_sdk_init()
 
-add_subdirectory(../../pico_core pico_core)
-add_subdirectory(../../pico_net pico_net)
-add_subdirectory(../../pico_mqtt pico_mqtt)
+add_subdirectory(../.. pico_toolkit)
 
 add_executable(tcp_smoke ../../pico_net/examples/simple_tcp_connection.cpp)
 target_link_libraries(tcp_smoke PRIVATE pico_net)

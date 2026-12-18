@@ -3,6 +3,7 @@
 #include <string>
 
 #include "mqtt_client.hpp"
+#include "network.hpp"
 #include "mqtt_test_config.hpp"
 #include "pico/stdlib.h"
 

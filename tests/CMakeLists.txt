@@ -27,3 +27,8 @@ foreach(component IN ITEMS encoder parser)
     target_link_libraries(test_mqtt_${component} PRIVATE mqtt_codec doctest::doctest)
     add_test(NAME mqtt_${component} COMMAND test_mqtt_${component})
 endforeach()
+
+add_executable(test_mqtt_client unit/mqtt/test_client.cpp ../pico_mqtt/src/mqtt_client.cpp)
+target_include_directories(test_mqtt_client PRIVATE support ../pico_net/include)
+target_link_libraries(test_mqtt_client PRIVATE mqtt_codec doctest::doctest)
+add_test(NAME mqtt_client COMMAND test_mqtt_client)

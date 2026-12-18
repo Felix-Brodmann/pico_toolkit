@@ -11,9 +11,10 @@ ctest --test-dir build/host-tests --output-on-failure
 ```
 
 CMake uses an installed doctest package when available and fetches doctest
-v2.4.12 otherwise. The MQTT codec tests run on the host without the Pico SDK,
-Wi-Fi, or a broker. They check wire bytes, invalid inputs, and a PUBLISH
-round trip across the one-byte Remaining Length boundary.
+v2.4.12 otherwise. The MQTT tests run on the host without the Pico SDK,
+Wi-Fi, or a broker. They check wire bytes, invalid inputs, a PUBLISH round
+trip across the Remaining Length boundary, and delivery when CONNACK and
+PUBLISH arrive together on a simulated connection.
 
 ## Pico W hardware and MQTT integration tests
 
