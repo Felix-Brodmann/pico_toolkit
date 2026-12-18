@@ -9,19 +9,22 @@
 #pragma once
 
 #include <memory>
-#include <tuple>
 #include <optional>
+#include <tuple>
 
-#include "error.hpp"
 #include "address.hpp"
 #include "connection.hpp"
+#include "error.hpp"
 
 /**
  * @class Listener
  * @brief Represents a network listener that accepts incoming connections.
- * @details This is an abstract base class that defines the interface for network listeners. It provides methods for accepting incoming connections, closing the listener, and retrieving the local address.
+ * @details This is an abstract base class that defines the interface for network listeners. It provides methods for accepting incoming connections,
+ * closing the listener, and retrieving the local address.
+ * @ingroup pico_net
  */
-class Listener {
+class Listener
+{
 private:
     virtual void attach_callbacks() = 0;
 

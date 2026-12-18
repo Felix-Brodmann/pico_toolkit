@@ -8,16 +8,18 @@
 
 #pragma once
 
-#include <string>
 #include <cstdint>
+#include <string>
 #include <utility>
 
 /**
  * @struct Address
  * @brief Represents a network address, including the network type, IP address, and port number.
  * @details The `Address` struct encapsulates the necessary information to identify a network endpoint
+ * @ingroup pico_net
  */
-struct Address {
+struct Address
+{
     /**
      * @brief The type of network (e.g., "tcp", "udp").
      */
@@ -34,6 +36,7 @@ struct Address {
 
     Address() = default;
 
-    Address(std::string network, std::string ip, uint16_t port)
-        : network(std::move(network)), ip(std::move(ip)), port(port) {}
+    Address(std::string network, std::string ip, uint16_t port) : network(std::move(network)), ip(std::move(ip)), port(port)
+    {
+    }
 };
