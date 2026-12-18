@@ -207,3 +207,7 @@ int main() {
 - `include/` Public headers
 - `src/` C++ implementation
 - `examples/` Example applications
+
+## License
+
+MIT License (see LICENSE file)
