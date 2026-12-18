@@ -95,11 +95,3 @@ public:
 
     bool is_connected() const;
 };
-    [[nodiscard]]
-    std::tuple<MqttPublishMessage, std::optional<Error>> next_message();
-
-    [[nodiscard]]
-    std::optional<Error> disconnect();
-
-    bool is_connected() const;
-};

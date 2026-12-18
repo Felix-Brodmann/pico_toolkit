@@ -108,7 +108,7 @@ struct MqttPublishMessage
 
     std::string topic_name;
     std::optional<uint16_t> packet_identifier; // Only present if QoS > 0
-    std::span<const std::byte> payload;
+    std::vector<std::byte> payload;
 };
 
 /**********************
