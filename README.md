@@ -249,9 +249,15 @@ the lowest-level Toolkit modules the feature needs. Follow the separation in
 [parser](pico_mqtt/include/mqtt_parser.hpp) handle packets and the
 [client](pico_mqtt/include/mqtt_client.hpp) handles connection state and I/O.
 
+## Tests
+
+Run the MQTT unit tests on your computer with CTest. The Pico W firmware tests
+exercise TCP and MQTT against endpoints on your local network. See the
+[testing guide](tests/README.md).
+
 ## API reference and license
 
-Generate the API reference from the repository root with `doxygen Doxyfile`
+Generate the API reference from the repository root with `doxygen docs/Doxyfile`
 and open `docs/html/index.html`. The reference covers `pico_core`,
 `pico_net`, and `pico_mqtt`.
 
